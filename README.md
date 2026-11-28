@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/whitney-logo.png" width="112" alt="Whitney, the stayawake logo">
+  <img src="https://corvus.gent/assets/court/whitney-logo-5kx7leza.png" width="112" alt="Whitney, the stayawake logo">
 </p>
 
 <h1 align="center">stayawake</h1>
@@ -18,9 +18,9 @@ restore normal sleep. `stayawake status` tells you which mode you’re in.
 
 **Meet Whitney, the real-life Dogo Argentino behind stayawake.** Her head is the logo and her full-body sprite is your terminal watchdog.
 
-![Animated terminal preview of Whitney on watch, asleep, and showing an example release alert.](docs/whitney-terminal.gif)
+![Animated terminal preview of Whitney on watch, asleep, and showing an example release alert.](https://corvus.gent/assets/court/whitney-terminal-ixd6cgh1.gif)
 
-[![macOS checks](https://github.com/Gabriellvl/stayawake/actions/workflows/macos.yml/badge.svg)](https://github.com/Gabriellvl/stayawake/actions/workflows/macos.yml)
+[![macOS checks](https://corvus.gent/assets/court/badge-inqmfem3.svg)](https://github.com/Gabriellvl/stayawake/actions/workflows/macos.yml)
 
 | Command | What it does |
 | --- | --- |
@@ -48,7 +48,7 @@ use [the Git checkout](#run-from-the-repo) to try the latest code.
 
 ## Whitney, your terminal watchdog
 
-<img src="docs/whitney-logo.png" width="52" align="right" alt="">
+<img src="https://corvus.gent/assets/court/whitney-logo-5kx7leza.png" width="52" align="right" alt="">
 
 The white Dogo Argentino who inspired stayawake now has three terminal poses.
 She stands watch when your Mac is set to stay awake, curls up when it can
@@ -69,7 +69,7 @@ watched repositories in your
 
 ## Demo video
 
-<img src="docs/whitney-logo.png" width="42" align="right" alt="">
+<img src="https://corvus.gent/assets/court/whitney-logo-5kx7leza.png" width="42" align="right" alt="">
 
 *Video coming soon. The terminal GIF above previews the sleep switch and release alerts.*
 
@@ -146,14 +146,14 @@ Linux, Windows, BSD, and other systems still need their own sleep backends.
 ## Whitney's bed
 
 <details>
-<summary><img src="docs/whitney-logo.png" width="26" alt=""> &nbsp; Peek in on Whitney</summary>
+<summary><img src="https://corvus.gent/assets/court/whitney-logo-5kx7leza.png" width="26" alt=""> &nbsp; Peek in on Whitney</summary>
 
-<p><img src="docs/whitney-asleep.png" width="680" alt="Whitney curled up asleep in the terminal"></p>
+<p><img src="https://corvus.gent/assets/court/whitney-asleep-wpjgdp1g.png" width="680" alt="Whitney curled up asleep in the terminal"></p>
 
 <details>
 <summary>🐾 Wake Whitney</summary>
 
-<p><img src="docs/whitney-awake.png" width="680" alt="Whitney standing up and on watch in the terminal"></p>
+<p><img src="https://corvus.gent/assets/court/whitney-awake-vn5elx0m.png" width="680" alt="Whitney standing up and on watch in the terminal"></p>
 
 She’s on watch. Close this panel to let her go back to sleep.
 
