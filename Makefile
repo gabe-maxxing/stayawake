@@ -7,7 +7,6 @@ SOUNDDIR = $(DESTDIR)$(BINDIR)/../share/stayawake
 install:
 	install -d "$(DESTDIR)$(BINDIR)"
 	install -m 755 stayawake "$(DESTDIR)$(BINDIR)/stayawake"
-
 	@if test -f docs/sounds/whitney.wav; then \
 		install -d "$(SOUNDDIR)" && install -m 644 docs/sounds/whitney.wav "$(SOUNDDIR)/whitney.wav"; \
 	fi

@@ -299,7 +299,7 @@ play_bark() {
     case "$STAYAWAKE_OS" in
       Darwin) players=(afplay) ;;
       Linux)  players=(pw-play paplay aplay) ;;
-      *)      players=() ;;
+      *)      printf '\a'; return 0 ;;
     esac
     for player in "${players[@]}"; do
       if command -v "$player" >/dev/null 2>&1 &&

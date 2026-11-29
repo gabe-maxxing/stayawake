@@ -35,6 +35,7 @@ jobs:
           bash -n stayawake
           bash -n install.sh
           bash tests/updates.sh
+          python3 tests/whitney.py
           ./stayawake --help
           ./stayawake --version
           ./stayawake buddy | grep -E 'Whitney · (on watch|off duty)'
