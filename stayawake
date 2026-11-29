@@ -12,13 +12,14 @@ usage() {
     return
   fi
   cat <<'HELP'
-Usage: stayawake [on|off|status|buddy|walk|updates [--open]|--help|--version]
+Usage: stayawake [on|off|status|buddy|walk|bark|updates [--open]|--help|--version]
 
   on              Keep your Mac awake
   off             Allow your Mac to sleep
   status          Show the current setting (default)
   buddy           See Whitney the Dogo Argentino on watch or asleep
   walk            Take Whitney for a short walk
+  bark            Show an alert Whitney and sound her bark
   updates         Check GitHub for a newer release
   updates --open  Open the GitHub release page
   --help          Show this help
@@ -31,13 +32,14 @@ HELP
 
 usage_linux() {
   cat <<'HELP'
-Usage: stayawake [on|off|status|buddy|walk|updates [--open]|--help|--version]
+Usage: stayawake [on|off|status|buddy|walk|bark|updates [--open]|--help|--version]
 
   on              Keep this computer awake (sleep, idle and lid switch)
   off             Allow this computer to sleep again
   status          Show the current setting (default)
   buddy           See Whitney the Dogo Argentino on watch or asleep
   walk            Take Whitney for a short walk
+  bark            Show an alert Whitney and sound her bark
   updates         Check GitHub for a newer release
   updates --open  Open the GitHub release page
   --help          Show this help
@@ -272,6 +274,49 @@ show_whitney() {
     alert) printf 'Whitney · lock lost\n' ;;
     *) printf 'Whitney · off duty\n' ;;
   esac
+}
+
+play_bark() {
+  local file player script_dir
+  local -a clips players
+  clips=()
+  file=${STAYAWAKE_BARK:-}
+  if [[ -z $file ]]; then
+    for file in "$HOME"/.config/stayawake/barks/*.wav; do
+      if [[ -f $file && -r $file ]]; then clips+=("$file"); fi
+    done
+    if (( ${#clips[@]} )); then
+      file=${clips[RANDOM % ${#clips[@]}]}
+    else
+      script_dir=$(dirname "${BASH_SOURCE[0]}")
+      file=$script_dir/docs/sounds/whitney.wav
+      if [[ ! -f $file ]]; then file=$script_dir/../share/stayawake/whitney.wav; fi
+    fi
+  fi
+  if [[ -f $file && -r $file ]]; then
+    # A relative filename beginning with a dash is still a player argument.
+    [[ $file == /* ]] || file=$PWD/$file
+    case "$STAYAWAKE_OS" in
+      Darwin) players=(afplay) ;;
+      Linux)  players=(pw-play paplay aplay) ;;
+      *)      players=() ;;
+    esac
+    for player in "${players[@]}"; do
+      if command -v "$player" >/dev/null 2>&1 &&
+         "$player" "$file" </dev/null >/dev/null 2>&1; then
+        return 0
+      fi
+    done
+  fi
+  printf '\a'
+}
+
+bark() {
+  printf '                                .------.\n'
+  printf '                                | WOOF |\n'
+  printf "                                '---v--'\n"
+  draw_buddy alert
+  play_bark
 }
 
 valid_version() {
@@ -591,8 +636,13 @@ main() {
   case "$action" in
     -h|--help) usage ;;
     -V|--version) printf 'stayawake %s\n' "$VERSION" ;;
-    on|off|status|buddy) sleep_state "$action" ;;
+    on|off)
+      sleep_state "$action"
+      if [[ ${STAYAWAKE_SOUND:-0} == 1 ]]; then play_bark; fi
+      ;;
+    status|buddy) sleep_state "$action" ;;
     walk) walk_in ;;
+    bark) bark ;;
     _hold)
       if [[ $STAYAWAKE_OS != Linux ]]; then
         usage >&2
