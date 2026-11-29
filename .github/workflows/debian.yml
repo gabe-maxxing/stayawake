@@ -1,0 +1,99 @@
+name: Ubuntu package
+
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build the native source and binary package
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends debhelper devscripts lintian fakeroot
+          dpkg-buildpackage -us -uc
+          lintian --fail-on error,warning ../stayawake_*.changes
+      - name: Install with apt and exercise the installed package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ..
+          sudo apt install -y ./stayawake_*.deb
+          stayawake --version
+          stayawake status
+          test -s /usr/share/stayawake/sounds/bark.wav
+          test -s /usr/share/stayawake/sprites/walk4.sprite
+          test -f /usr/share/bash-completion/completions/stayawake
+          test -f /usr/share/man/man1/stayawake.1.gz
+          grep -Fx 'ExecStart=/usr/bin/stayawake _hold' /usr/lib/systemd/user/stayawake.service
+          systemd-analyze verify /usr/lib/systemd/user/stayawake.service
+          stayawake walk > actual.sprite
+          cmp actual.sprite /usr/share/stayawake/sprites/awake.sprite
+          # Root avoids the runner's noninteractive polkit restrictions.
+          sudo stayawake on
+          systemd-inhibit --list --no-pager | grep -w stayawake
+          sudo stayawake off
+          sleep 1
+          if systemd-inhibit --list --no-pager | grep -w stayawake; then exit 1; fi
+          sudo apt remove -y stayawake
+          test ! -e /usr/bin/stayawake
+          test ! -e /usr/lib/systemd/user/stayawake.service
+      - name: Check the no-checkout installer and both PPA source uploads
+        run: |
+          bash tests/bootstrap.sh
+          make ppa-sources
+      - name: Assemble release files and checksum manifest
+        shell: bash
+        run: |
+          version=$(dpkg-parsechangelog -S Version)
+          test "$(./stayawake --version)" = "stayawake $version"
+          if [[ $GITHUB_REF_TYPE == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          mkdir release
+          cp "../stayawake_${version}_all.deb" stayawake release/
+          git archive --format=tar.gz --prefix="stayawake-$version/" --output="release/stayawake-$version-macos.tar.gz" \
+            HEAD stayawake install.sh LICENSE README.md docs/sounds packaging/assets.sh packaging/systemd/stayawake.service
+          cd release
+          sha256sum stayawake *.deb *.tar.gz > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stayawake-release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: stayawake-release
+          path: release
+      - name: Publish verified downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$GITHUB_REF_NAME
+          sha256sum --strict -c SHA256SUMS
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            test "$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "stayawake $tag" --generate-notes
+          fi
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber stayawake *.deb *.tar.gz SHA256SUMS
+          gh release edit "$tag" -R "$GITHUB_REPOSITORY" --draft=false

@@ -13,7 +13,7 @@ jobs:
         with:
           persist-credentials: false
       - name: ShellCheck
-        run: shellcheck --version && shellcheck stayawake install.sh docs/record-whitney.sh tests/*.sh tests/stubs/*
+        run: shellcheck --version && shellcheck stayawake install.sh docs/record-whitney.sh packaging/*.sh packaging/completions/stayawake tests/*.sh tests/stubs/*
 
   smoke-test:
     strategy:
