@@ -1,0 +1,74 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: ShellCheck
+        run: shellcheck --version && shellcheck stayawake install.sh docs/record-whitney.sh tests/*.sh tests/stubs/*
+
+  smoke-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check whitespace and conflict markers
+        if: github.event_name == 'pull_request'
+        run: git diff --check HEAD^1 HEAD
+      - name: Check CLI and staged installation
+        shell: bash
+        run: |
+          bash -n stayawake
+          bash -n install.sh
+          bash tests/updates.sh
+          python3 tests/whitney.py
+          ./stayawake --help
+          ./stayawake --version
+          ./stayawake buddy | grep -E 'Whitney · (on watch|off duty)'
+          ./stayawake status | grep -E '^(ON|OFF) '
+          prefix="$RUNNER_TEMP/stayawake installation"
+          make install PREFIX="$prefix"
+          "$prefix/bin/stayawake" status
+          make uninstall PREFIX="$prefix"
+          test ! -e "$prefix/bin/stayawake"
+      - name: Linux backend tests (test doubles)
+        if: runner.os == 'Linux'
+        run: bash tests/linux.sh
+      - name: Linux backend against the runner's real logind
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # root skips polkit, so this checks the real systemd-inhibit lock.
+          export HOME="$RUNNER_TEMP/real-home" STAYAWAKE_NO_UPDATE_CHECK=1
+          mkdir -p "$HOME"
+          sudo -E ./stayawake on | grep '^ON '
+          systemd-inhibit --list --no-pager | grep stayawake
+          sudo -E ./stayawake status | grep '^ON '
+          sudo -E ./stayawake off | grep '^OFF '
+          sleep 1
+          ! systemd-inhibit --list --no-pager | grep stayawake
+      - name: install.sh round trip
+        shell: bash
+        run: |
+          prefix="$RUNNER_TEMP/install sh"
+          PREFIX="$prefix" ./install.sh
+          "$prefix/bin/stayawake" --version
+          if [[ $RUNNER_OS == Linux ]]; then
+            test -f "$HOME/.config/systemd/user/stayawake.service"
+          fi
+          PREFIX="$prefix" ./install.sh --uninstall
+          test ! -e "$prefix/bin/stayawake"

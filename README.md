@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="#install-with-homebrew">Install</a> ·
+  <a href="#ubuntu-and-other-linux">Ubuntu</a> ·
   <a href="#whitney-your-terminal-watchdog">Meet Whitney</a> ·
   <a href="#whitneys-bed">Wake Whitney</a>
 </p>
@@ -20,7 +21,7 @@ restore normal sleep. `stayawake status` tells you which mode you’re in.
 
 ![Animated terminal preview of Whitney on watch, asleep, and showing an example release alert.](docs/whitney-terminal.gif)
 
-[![macOS checks](https://github.com/Gabriellvl/stayawake/actions/workflows/macos.yml/badge.svg)](https://github.com/Gabriellvl/stayawake/actions/workflows/macos.yml)
+[![CI](https://github.com/Gabriellvl/stayawake/actions/workflows/ci.yml/badge.svg)](https://github.com/Gabriellvl/stayawake/actions/workflows/ci.yml)
 
 | Command | What it does |
 | --- | --- |
@@ -28,6 +29,8 @@ restore normal sleep. `stayawake status` tells you which mode you’re in.
 | `stayawake off` | Allows normal sleep |
 | `stayawake` or `stayawake status` | Shows the current setting |
 | `stayawake buddy` | Shows Whitney the Dogo Argentino, on watch or asleep |
+| `stayawake walk` | Takes Whitney for a short walk |
+| `stayawake bark` | Shows her alert pose and plays her bark |
 | `stayawake updates` | Checks GitHub for a newer release |
 | `stayawake updates --open` | Opens the release page |
 
@@ -45,6 +48,38 @@ Use `brew upgrade Gabriellvl/tap/stayawake` to update. Use
 `stayawake --help` lists all commands and `stayawake --version` shows
 the installed version. If your installed release predates the terminal buddy,
 use [the Git checkout](#run-from-the-repo) to try the latest code.
+
+## Ubuntu and other Linux
+
+stayawake runs on Ubuntu 24.04 and other systemd-based distributions with
+the same commands: `stayawake on`, `stayawake off` and `stayawake status`.
+No `sudo` is needed.
+
+```bash
+git clone https://github.com/Gabriellvl/stayawake.git
+cd stayawake
+./install.sh          # installs ~/.local/bin/stayawake and the user unit
+stayawake on
+```
+
+- **systemd-inhibit first.** `stayawake on` takes a `systemd-inhibit` block
+  lock on sleep, idle and the lid switch. If polkit refuses the lid-switch
+  lock (some setups do outside a login session), Whitney keeps sleep and idle.
+- **User unit.** `install.sh` adds `~/.config/systemd/user/stayawake.service`.
+  `stayawake on` runs `systemctl --user enable --now stayawake.service`, so the
+  lock comes back after you log in again, just as the macOS setting persists.
+  `stayawake off` disables it. Without a systemd user session, stayawake holds
+  the lock in a detached background process instead.
+- **GNOME fallback.** Without logind, stayawake sets the GNOME power settings
+  (`sleep-inactive-ac-type`, `sleep-inactive-battery-type`, `idle-delay`) with
+  `gsettings` and restores your previous values on `stayawake off`.
+- **Whitney's watchdog.** The unit restarts the lock if it ever drops. If the
+  lock is lost anyway, `stayawake status` says so and Whitney shows up alert.
+  Run `stayawake on` to re-arm.
+
+Check the lock with `systemd-inhibit --list`. Remove everything with
+`./install.sh --uninstall`, which runs `stayawake off` first. State lives in
+`~/.local/state/stayawake` and the release check cache in `~/.cache/stayawake`.
 
 ## Whitney, your terminal watchdog
 
@@ -66,6 +101,30 @@ For email, use **Watch → Custom → Releases** on
 [GitHub](https://github.com/Gabriellvl/stayawake) and enable email for
 watched repositories in your
 [notification settings](https://github.com/settings/notifications).
+
+## Whitney walks and barks
+
+![Whitney walks across the terminal, stands watch, then raises a WOOF speech bubble.](docs/whitney-walks.gif)
+
+Run `stayawake walk` to see Whitney stretch her legs, or `stayawake bark` to see her perk up and hear her bark. Both commands leave the computer's sleep setting alone. After a successful `stayawake on`, Whitney walks in and stands watch. Piped output, `TERM=dumb`, and `NO_COLOR` get one static sprite. Small terminals also get a still pose.
+
+`on` and `off` are silent by default. To hear one shift change, run `STAYAWAKE_SOUND=1 stayawake on`. To hear both, export `STAYAWAKE_SOUND=1` in your shell. An explicit `stayawake bark` always requests playback.
+
+To use a WAV you have the rights to, choose one file or start a collection. These paths work on both macOS and Linux.
+
+```bash
+STAYAWAKE_BARK="$HOME/Music/whitney.wav" stayawake bark
+
+mkdir -p "$HOME/.config/stayawake/barks"
+cp "$HOME/Music/whitney.wav" "$HOME/.config/stayawake/barks/"
+stayawake bark
+```
+
+An explicit file takes priority. With no override, Whitney picks a random readable `*.wav` from the collection. macOS uses `afplay`. Linux tries `pw-play`, `paplay`, then `aplay`. If there is no usable recording or player, Whitney rings the terminal bell. Whether you hear the bell depends on your terminal settings.
+
+Gabe's recording of Whitney is pending, so the bell is the default sound for now. [Recording credits](docs/sounds/CREDITS.md)
+
+To rebuild the GIF from the real CLI, install asciinema 3 and agg, then run [the recording script](docs/record-whitney.sh) with `./docs/record-whitney.sh`.
 
 ## Demo video
 
@@ -136,8 +195,10 @@ Run `stayawake off` if you want normal sleep restored, then run
 
 ## Platform support
 
-The current release supports macOS and uses its built-in `pmset`.
-Linux, Windows, BSD, and other systems still need their own sleep backends.
+macOS uses its built-in `pmset`. Linux uses `systemd-inhibit`, with a GNOME
+`gsettings` fallback (see [Ubuntu and other Linux](#ubuntu-and-other-linux)).
+CI tests both on `macos-latest` and `ubuntu-latest`. Windows, BSD, and other
+systems still need their own sleep backends.
 
 ## License
 

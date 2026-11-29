@@ -2,7 +2,7 @@ name: Contribution review notification
 
 on:
   workflow_run:
-    workflows: ["macOS checks"]
+    workflows: ["CI"]
     types: [completed]
 
 permissions:

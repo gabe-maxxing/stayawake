@@ -1,0 +1,15 @@
+#!/bin/bash
+# Test double for `systemctl --user`, active only when STUB_SYSTEMD=1.
+[[ ${STUB_SYSTEMD-} == 1 && $1 == --user ]] || exit 1
+shift
+printf 'systemctl %s\n' "$*" >> "$STUB_LOG"
+state=$STUB_DIR/unit-state
+unit=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/stayawake.service
+case "$1" in
+  show-environment|daemon-reload) exit 0 ;;
+  list-unit-files) [[ -f $unit ]] && echo "stayawake.service disabled enabled" ;;
+  enable) [[ -f $unit ]] && echo active > "$state" ;;
+  disable) rm -f "$state" ;;
+  is-active|is-enabled) [[ -f $state ]] ;;
+  *) exit 1 ;;
+esac
