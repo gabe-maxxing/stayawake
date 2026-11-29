@@ -29,6 +29,8 @@ restore normal sleep. `stayawake status` tells you which mode you’re in.
 | `stayawake off` | Allows normal sleep |
 | `stayawake` or `stayawake status` | Shows the current setting |
 | `stayawake buddy` | Shows Whitney the Dogo Argentino, on watch or asleep |
+| `stayawake walk` | Takes Whitney for a short walk |
+| `stayawake bark` | Shows her alert pose and plays her bark |
 | `stayawake updates` | Checks GitHub for a newer release |
 | `stayawake updates --open` | Opens the release page |
 
@@ -99,6 +101,30 @@ For email, use **Watch → Custom → Releases** on
 [GitHub](https://github.com/Gabriellvl/stayawake) and enable email for
 watched repositories in your
 [notification settings](https://github.com/settings/notifications).
+
+## Whitney walks and barks
+
+![Whitney walks across the terminal, stands watch, then raises a WOOF speech bubble.](docs/whitney-walks.gif)
+
+Run `stayawake walk` to see Whitney stretch her legs, or `stayawake bark` to see her perk up and hear her bark. Both commands leave the computer's sleep setting alone. After a successful `stayawake on`, Whitney walks in and stands watch. Piped output, `TERM=dumb`, and `NO_COLOR` get one static sprite. Small terminals also get a still pose.
+
+`on` and `off` are silent by default. To hear one shift change, run `STAYAWAKE_SOUND=1 stayawake on`. To hear both, export `STAYAWAKE_SOUND=1` in your shell. An explicit `stayawake bark` always requests playback.
+
+To use a WAV you have the rights to, choose one file or start a collection. These paths work on both macOS and Linux.
+
+```bash
+STAYAWAKE_BARK="$HOME/Music/whitney.wav" stayawake bark
+
+mkdir -p "$HOME/.config/stayawake/barks"
+cp "$HOME/Music/whitney.wav" "$HOME/.config/stayawake/barks/"
+stayawake bark
+```
+
+An explicit file takes priority. With no override, Whitney picks a random readable `*.wav` from the collection. macOS uses `afplay`. Linux tries `pw-play`, `paplay`, then `aplay`. If there is no usable recording or player, Whitney rings the terminal bell. Whether you hear the bell depends on your terminal settings.
+
+Gabe's recording of Whitney is pending, so the bell is the default sound for now. [Recording credits](docs/sounds/CREDITS.md)
+
+To rebuild the GIF from the real CLI, install asciinema 3 and agg, then run [the recording script](docs/record-whitney.sh) with `./docs/record-whitney.sh`.
 
 ## Demo video
 

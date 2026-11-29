@@ -26,6 +26,7 @@ Usage: stayawake [on|off|status|buddy|walk|bark|updates [--open]|--help|--versio
   --version       Show the installed version
 
 Changing the setting requires an administrator password if sudo prompts.
+Set STAYAWAKE_SOUND=1 to bark on successful on/off commands.
 Set STAYAWAKE_NO_UPDATE_CHECK=1 to disable automatic release checks.
 HELP
 }
@@ -47,6 +48,7 @@ Usage: stayawake [on|off|status|buddy|walk|bark|updates [--open]|--help|--versio
 
 On Linux stayawake holds a systemd-inhibit lock (no sudo needed). Without
 systemd-logind it falls back to GNOME power settings via gsettings.
+Set STAYAWAKE_SOUND=1 to bark on successful on/off commands.
 Set STAYAWAKE_NO_UPDATE_CHECK=1 to disable automatic release checks.
 HELP
 }
