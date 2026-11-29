@@ -13,7 +13,7 @@ jobs:
         with:
           persist-credentials: false
       - name: ShellCheck
-        run: shellcheck --version && shellcheck stayawake install.sh tests/*.sh tests/stubs/*
+        run: shellcheck --version && shellcheck stayawake install.sh docs/record-whitney.sh tests/*.sh tests/stubs/*
 
   smoke-test:
     strategy:
@@ -35,6 +35,7 @@ jobs:
           bash -n stayawake
           bash -n install.sh
           bash tests/updates.sh
+          python3 tests/whitney.py
           ./stayawake --help
           ./stayawake --version
           ./stayawake buddy | grep -E 'Whitney · (on watch|off duty)'

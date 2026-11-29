@@ -31,11 +31,11 @@ group_alive() { pgrep -g "$1" --runstates R,S,D,T,I >/dev/null; }
 echo '1. systemd-inhibit lock, held and released'
 fresh
 "$sa" status | grep -qx 'OFF — this computer can sleep.' || fail 'initial status'
-"$sa" on | grep -q '^ON .*(systemd-inhibit)' || fail 'on'
+"$sa" on | grep '^ON .*(systemd-inhibit)' >/dev/null || fail 'on'
 grep -q -- '--what=sleep:idle:handle-lid-switch --who=stayawake' "$STUB_LOG" || fail 'inhibit args'
 pid=$(holder); kill -0 "$pid" || fail 'holder not running'
 pgrep -g "$pid" -f 'sleep infinity' >/dev/null || fail 'no inhibited child'
-"$sa" on | grep -q '^ON ' || fail 'second on'
+"$sa" on | grep '^ON ' >/dev/null || fail 'second on'
 [[ $(grep -c -- --what= "$STUB_LOG") == 1 ]] || fail 'second on took another lock'
 "$sa" status | grep -q '^ON ' || fail 'status while on'
 "$sa" off | grep -q '^OFF ' || fail 'off'
@@ -45,7 +45,7 @@ sleep 0.3
 
 echo '2. lid-switch lock refused → sleep and idle only'
 fresh; export STUB_INHIBIT_FAIL=lid
-"$sa" on | grep -q '^ON ' || fail 'on without lid'
+"$sa" on | grep '^ON ' >/dev/null || fail 'on without lid'
 grep -q -- '--what=sleep:idle --who' "$STUB_LOG" || fail 'no sleep:idle retry'
 "$sa" off >/dev/null
 
@@ -57,13 +57,13 @@ out=$("$sa" status 2>&1)
 grep -q '^OFF ' <<< "$out" || fail 'status after kill'
 grep -q 'sleep lock was lost' <<< "$out" || fail 'watchdog silent'
 "$sa" buddy 2>/dev/null | grep -q 'Whitney · lock lost' || fail 'alert buddy'
-"$sa" on | grep -q '^ON ' || fail 're-arm'
+"$sa" on | grep '^ON ' >/dev/null || fail 're-arm'
 "$sa" off >/dev/null
 "$sa" status 2>&1 | grep -q 'lock was lost' && fail 'watchdog after off'
 
 echo '4. GNOME fallback when logind is missing'
 fresh; export STUB_INHIBIT_FAIL=all STUB_GNOME=1
-"$sa" on | grep -q '^ON .*(GNOME power settings)' || fail 'gnome on'
+"$sa" on | grep '^ON .*(GNOME power settings)' >/dev/null || fail 'gnome on'
 [[ $(cat "$STUB_DIR/gsettings/org.gnome.settings-daemon.plugins.power.sleep-inactive-ac-type") == "'nothing'" ]] || fail 'ac not set'
 [[ $(cat "$STUB_DIR/gsettings/org.gnome.desktop.session.idle-delay") == 'uint32 0' ]] || fail 'idle not set'
 "$sa" off | grep -q '^OFF ' || fail 'gnome off'
@@ -83,7 +83,7 @@ unit=$XDG_CONFIG_HOME/systemd/user/stayawake.service
 grep -qxF "ExecStart=\"$prefix/bin/stayawake\" _hold" "$unit" || fail 'unit ExecStart'
 grep -qx 'Restart=on-failure' "$unit" || fail 'unit restart'
 grep -q 'systemctl daemon-reload' "$STUB_LOG" || fail 'daemon-reload'
-"$prefix/bin/stayawake" on | grep -q "^ON .*via stayawake.service" || fail 'unit on'
+"$prefix/bin/stayawake" on | grep "^ON .*via stayawake.service" >/dev/null || fail 'unit on'
 grep -q 'systemctl enable --now stayawake.service' "$STUB_LOG" || fail 'enable --now'
 "$prefix/bin/stayawake" off | grep -q '^OFF ' || fail 'unit off'
 grep -q 'systemctl disable --now stayawake.service' "$STUB_LOG" || fail 'disable --now'
