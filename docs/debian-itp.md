@@ -1,0 +1,8 @@
+# Future inclusion in Debian and Ubuntu universe
+
+The PPA and release .deb are available independently of this process. No Debian filing or upload is part of the Ubuntu packaging release.
+
+1. Search Debian's package archive and WNPP for existing work on stayawake. If the name is clear, use `reportbug wnpp` to file an **ITP** (Intent To Package). Include the project URL, description, licences and why Debian users would benefit. [Debian maintainer introduction](https://mentors.debian.net/intro-maintainers/)
+2. Agree with the sponsor on the source format and upstream release workflow. Target Debian unstable, set the maintainer contact, check policy and copyright, and add `Closes: #NNNNNN` for the ITP to the initial Debian changelog. Rebuild in a clean unstable chroot, run Lintian, and test install, upgrade and removal.
+3. Sign the source package, upload it to mentors.debian.net, then request sponsorship through the sponsorship-requests process or a relevant Debian team. Include the source package link and ITP number. Address review feedback before the sponsor uploads to unstable. New packages pass through the Debian NEW queue. [Sponsorship](https://mentors.debian.net/sponsors/)
+4. After acceptance in unstable, follow the Ubuntu development series before its Debian Import Freeze. Check the sync, component assignment and proposed migration before advertising availability in universe. After the freeze, contact Ubuntu archive administrators about the applicable sync or exception. A development-series sync does not automatically add packages to released LTS versions. [Ubuntu sync process](https://documentation.ubuntu.com/project/how-ubuntu-is-made/processes/merges-and-syncs/)

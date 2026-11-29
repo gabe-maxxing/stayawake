@@ -1,0 +1,14 @@
+# shellcheck shell=bash
+_stayawake_complete() {
+  local word
+  COMPREPLY=()
+  case "$COMP_CWORD:${COMP_WORDS[1]-}" in
+    1:*) for word in on off status buddy walk bark updates --help --version; do
+           [[ $word != "${COMP_WORDS[COMP_CWORD]}"* ]] || COMPREPLY+=("$word")
+         done ;;
+    2:updates) [[ --open != "${COMP_WORDS[COMP_CWORD]}"* ]] || COMPREPLY+=(--open) ;;
+    2:buddy) [[ whitney != "${COMP_WORDS[COMP_CWORD]}"* ]] || COMPREPLY+=(whitney) ;;
+  esac
+  return 0
+}
+complete -F _stayawake_complete stayawake

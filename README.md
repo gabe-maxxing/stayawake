@@ -6,16 +6,59 @@
 
 <p align="center">
   <a href="#install-with-homebrew">Install</a> ·
-  <a href="#ubuntu-and-other-linux">Ubuntu</a> ·
+  <a href="#install-on-ubuntu">Ubuntu</a> ·
   <a href="#whitney-your-terminal-watchdog">Meet Whitney</a> ·
   <a href="#whitneys-bed">Wake Whitney</a>
 </p>
 
-**Keep your Mac awake while your agents work.**
+**Keep your computer awake while your agents work.**
 
-Install stayawake when a long-running agent, build, or script needs your Mac
+Install stayawake when a long-running agent, build, or script needs your computer
 to stay awake. Use `stayawake on` before starting, then `stayawake off` to
 restore normal sleep. `stayawake status` tells you which mode you’re in.
+
+## Install on Ubuntu
+
+**1. PPA (Ubuntu 24.04 Noble and 22.04 Jammy).** The PPA is awaiting its first signed upload. Once Launchpad shows a published build for your series, run these commands to receive updates through apt. On a minimal image, install `software-properties-common` to get `add-apt-repository`.
+
+```bash
+sudo add-apt-repository ppa:gabe-maxxing/stayawake
+sudo apt update
+sudo apt install stayawake
+```
+
+**2. Release package.** Download the architecture-independent `stayawake_*_all.deb` and `SHA256SUMS` from the same release. In a directory containing those two files, run the following commands. [GitHub Releases](https://github.com/gabe-maxxing/stayawake/releases/latest)
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+sudo apt install ./stayawake_*.deb
+```
+
+**3. One-line installer.** This fetches the latest stable release, verifies the package checksum and installs it with apt. Re-run it to upgrade.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gabe-maxxing/stayawake/main/install.sh | bash
+```
+
+**4. From source.** This installs into your own account, including a user unit. No root access is needed.
+
+```bash
+git clone https://github.com/gabe-maxxing/stayawake.git
+cd stayawake
+./install.sh
+```
+
+Try `stayawake --version`, `stayawake walk`, or `stayawake bark`. Run `stayawake on` when you want to take a sleep lock.
+
+### Uninstall on Ubuntu
+
+Run `stayawake off` as each user who started a watch before removal. This stops the holder and restores any saved GNOME settings. Package removal leaves each user's files alone.
+
+| Installation | Removal after `stayawake off` |
+| --- | --- |
+| PPA | `sudo apt remove stayawake`, then `sudo add-apt-repository --remove ppa:gabe-maxxing/stayawake` |
+| Release .deb or one-line installer | `sudo apt remove stayawake` |
+| Source checkout | `./install.sh --uninstall` from that checkout |
 
 **Meet Whitney, the real-life Dogo Argentino behind stayawake.** Her head is the logo and her full-body sprite is your terminal watchdog.
 
@@ -25,7 +68,7 @@ restore normal sleep. `stayawake status` tells you which mode you’re in.
 
 | Command | What it does |
 | --- | --- |
-| `stayawake on` | Keeps your Mac awake |
+| `stayawake on` | Keeps your computer awake |
 | `stayawake off` | Allows normal sleep |
 | `stayawake` or `stayawake status` | Shows the current setting |
 | `stayawake buddy` | Shows Whitney the Dogo Argentino, on watch or asleep |
@@ -55,17 +98,10 @@ stayawake runs on Ubuntu 24.04 and other systemd-based distributions with
 the same commands: `stayawake on`, `stayawake off` and `stayawake status`.
 No `sudo` is needed.
 
-```bash
-git clone https://github.com/Gabriellvl/stayawake.git
-cd stayawake
-./install.sh          # installs ~/.local/bin/stayawake and the user unit
-stayawake on
-```
-
 - **systemd-inhibit first.** `stayawake on` takes a `systemd-inhibit` block
   lock on sleep, idle and the lid switch. If polkit refuses the lid-switch
   lock (some setups do outside a login session), Whitney keeps sleep and idle.
-- **User unit.** `install.sh` adds `~/.config/systemd/user/stayawake.service`.
+- **User unit.** The apt package installs `/usr/lib/systemd/user/stayawake.service`. A source install adds `~/.config/systemd/user/stayawake.service`.
   `stayawake on` runs `systemctl --user enable --now stayawake.service`, so the
   lock comes back after you log in again, just as the macOS setting persists.
   `stayawake off` disables it. Without a systemd user session, stayawake holds
@@ -77,8 +113,7 @@ stayawake on
   lock is lost anyway, `stayawake status` says so and Whitney shows up alert.
   Run `stayawake on` to re-arm.
 
-Check the lock with `systemd-inhibit --list`. Remove everything with
-`./install.sh --uninstall`, which runs `stayawake off` first. State lives in
+Check the lock with `systemd-inhibit --list`. State lives in
 `~/.local/state/stayawake` and the release check cache in `~/.cache/stayawake`.
 
 ## Whitney, your terminal watchdog
@@ -122,7 +157,7 @@ stayawake bark
 
 An explicit file takes priority. With no override, Whitney picks a random readable `*.wav` from the collection. macOS uses `afplay`. Linux tries `pw-play`, `paplay`, then `aplay`. If there is no usable recording or player, Whitney rings the terminal bell. Whether you hear the bell depends on your terminal settings.
 
-Gabe's recording of Whitney is pending, so the bell is the default sound for now. [Recording credits](docs/sounds/CREDITS.md)
+The package includes a short CC0 dog bark. Gabe can replace it with his own recording of Whitney in a future release. [Recording credits](docs/sounds/CREDITS.md)
 
 To rebuild the GIF from the real CLI, install asciinema 3 and agg, then run [the recording script](docs/record-whitney.sh) with `./docs/record-whitney.sh`.
 
@@ -188,7 +223,7 @@ Switching modes uses `sudo` and applies to all power profiles. The setting
 persists after the command exits. Run `stayawake off` to restore normal
 sleep behavior.
 
-## Uninstall
+## Uninstall a local macOS copy
 
 Run `stayawake off` if you want normal sleep restored, then run
 `make uninstall` from the checkout or remove `~/.local/bin/stayawake`.
@@ -202,7 +237,7 @@ systems still need their own sleep backends.
 
 ## License
 
-[MIT](LICENSE)
+The code and sprites use the MIT licence. The bundled dog bark uses CC0 1.0. [MIT](LICENSE) · [Sound credits](docs/sounds/CREDITS.md)
 
 ## Whitney's bed
 
