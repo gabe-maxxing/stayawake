@@ -12,12 +12,13 @@ usage() {
     return
   fi
   cat <<'HELP'
-Usage: stayawake [on|off|status|buddy|updates [--open]|--help|--version]
+Usage: stayawake [on|off|status|buddy|walk|updates [--open]|--help|--version]
 
   on              Keep your Mac awake
   off             Allow your Mac to sleep
   status          Show the current setting (default)
   buddy           See Whitney the Dogo Argentino on watch or asleep
+  walk            Take Whitney for a short walk
   updates         Check GitHub for a newer release
   updates --open  Open the GitHub release page
   --help          Show this help
@@ -30,12 +31,13 @@ HELP
 
 usage_linux() {
   cat <<'HELP'
-Usage: stayawake [on|off|status|buddy|updates [--open]|--help|--version]
+Usage: stayawake [on|off|status|buddy|walk|updates [--open]|--help|--version]
 
   on              Keep this computer awake (sleep, idle and lid switch)
   off             Allow this computer to sleep again
   status          Show the current setting (default)
   buddy           See Whitney the Dogo Argentino on watch or asleep
+  walk            Take Whitney for a short walk
   updates         Check GitHub for a newer release
   updates --open  Open the GitHub release page
   --help          Show this help
@@ -76,7 +78,7 @@ buddy_sprite() {
 
 SPRITE
       ;;
-    awake|alert) cat <<'SPRITE'
+    awake|alert|walk[1-4]) cat <<'SPRITE'
                                      #
                                  ####.####
                                 ##-.......#
@@ -91,6 +93,68 @@ SPRITE
        ##++++++++++++++++++++++++++=##
          ##++++++++++++++++++++++++-#
           ##+++++++-######++++++++-#
+SPRITE
+      buddy_legs "$1"
+      ;;
+  esac
+}
+
+# The head, collar and torso stay recognizable as the paws trade weight.
+buddy_legs() {
+  case "$1" in
+    walk1) cat <<'SPRITE'
+          ##++++++-#       #-++++--#
+         ##++#+--+#        #--#+++--#
+        ##++# #--+#        #--#+++--#
+       ##++# #--+#        #--#  #++--#
+      ##++#  #--+#        #--#   #++--#
+     ##++#   #---#       #--#     #++--#
+    ##++#    #---##     #--##      #++--#
+   ##++#     #----##   #---##       #++--#
+  #+++##               #---#         #+++--#
+  #++++##                            #++++--#
+SPRITE
+      ;;
+    walk2) cat <<'SPRITE'
+          ##++++++-#       #-++++--#
+          #++#+--+#        #--#+++--#
+         #++# #--+#        #--#+++--#
+        #++#   #--+#       #--# #++--#
+        #++#    #--+#     #--#   #++--#
+        #++#     #--+#   #--#    #++--#
+        #++#      #--## #--#     #++--#
+        #++#       #---##--#     #++--#
+       #+++##          #---##   #+++--#
+       #++++##                  #++++--#
+SPRITE
+      ;;
+    walk3) cat <<'SPRITE'
+          ##++++++-#       #-++++--#
+          #-#++++--#       #-#++++-#
+         #--# #+++--#      #--#+++--#
+        #--#   #+++--#      #--#++--#
+       #--#     #+++--#      #--#++--#
+      #--#       #+++--#     #--#++--#
+     #--#         #++--#      #--#++--#
+    #--#          #++--#      #---#++--#
+   #---##         #+++--#         #+++--#
+                  #++++--#        #++++--#
+SPRITE
+      ;;
+    walk4) cat <<'SPRITE'
+          ##++++++-#       #-++++--#
+          #-#++++--#       #-#++++-#
+         #--# #+++--#      #--#+++--#
+         #--#  #++--#       #--#++--#
+          #--# #++--#        #--#++--#
+           #--##++--#         #--#++--#
+            #--#++--#          #--#++--#
+             #--#++-#           #--#++--#
+               #+++--#            #+++--#
+               #++++--#           #++++--#
+SPRITE
+      ;;
+    awake|alert) cat <<'SPRITE'
           ##++++++-#        +++++--
           ##++++++#         +++++-#
           #++++++-#         +++++-#
@@ -117,17 +181,26 @@ buddy_color() {
   esac
 }
 
+color_terminal() {
+  [[ -t 1 && ${TERM:-dumb} != dumb && -z ${NO_COLOR+x} ]]
+}
+
 draw_buddy() {
-  local mood=$1 top bottom upper lower color index
+  local mood=$1
   case "$mood" in
     asleep) printf '                     z Z\n' ;;
     alert) printf '                                    !!\n' ;;
   esac
-  if [[ ! -t 1 || ${TERM:-dumb} == dumb || -n ${NO_COLOR+x} ]]; then
+  if ! color_terminal; then
     buddy_sprite "$mood"
     return
   fi
 
+  draw_half_blocks "$mood"
+}
+
+draw_half_blocks() {
+  local mood=$1 top bottom upper lower color index
   # Half blocks let two square pixels share each terminal cell.
   while IFS= read -r top; do
     IFS= read -r bottom || bottom=''
@@ -146,6 +219,59 @@ draw_buddy() {
     done
     printf '\n'
   done < <(buddy_sprite "$mood")
+}
+
+# Eight strides lead into the existing standing pose. Limit the traps to
+# this animation so sourced callers keep their signal handlers.
+walk_in() (
+  local rows cols pose step frame line rewind=''
+  local -a frames
+  if ! color_terminal; then
+    draw_buddy awake
+    return
+  fi
+  # stdout is the drawing surface, even when stdin is a pipe.
+  exec 0<&1
+  if ! read -r rows cols < <(stty size 2>/dev/null) ||
+     (( rows < 13 || cols < 57 )); then
+    draw_buddy awake
+    return
+  fi
+
+  for pose in walk1 walk2 walk3 walk4 awake; do
+    frames+=("$(draw_half_blocks "$pose")")
+  done
+  trap 'printf "\033[?25h"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  printf '\033[?25l'
+  for ((step = 0; step <= 8; step++)); do
+    frame=${frames[step % 4]}
+    if (( step == 8 )); then frame=${frames[4]}; fi
+    printf '%s' "$rewind"
+    while IFS= read -r line; do
+      printf '\r\033[K%*s%s\n' "$step" '' "$line"
+    done <<< "$frame"
+    rewind=$'\033[12A'
+    if (( step < 8 )); then sleep 0.125; fi
+  done
+)
+
+show_whitney() {
+  local action=$1 mood=$2
+  if [[ $action == on && $mood == awake ]]; then
+    walk_in
+  elif [[ $action == buddy || -t 1 && ${TERM:-dumb} != dumb ]]; then
+    draw_buddy "$mood"
+  else
+    return 0
+  fi
+  case "$mood" in
+    awake) printf 'Whitney · on watch\n' ;;
+    alert) printf 'Whitney · lock lost\n' ;;
+    *) printf 'Whitney · off duty\n' ;;
+  esac
 }
 
 valid_version() {
@@ -249,14 +375,7 @@ show_sleep_state() {
       ;;
   esac
 
-  if [[ $action == buddy || -t 1 && ${TERM:-dumb} != dumb ]]; then
-    draw_buddy "$mood"
-    if [[ $mood == awake ]]; then
-      printf 'Whitney · on watch\n'
-    else
-      printf 'Whitney · off duty\n'
-    fi
-  fi
+  show_whitney "$action" "$mood"
   check_updates passive
 }
 
@@ -438,14 +557,7 @@ linux_sleep_state() {
     mood=alert
   fi
 
-  if [[ $action == buddy || -t 1 && ${TERM:-dumb} != dumb ]]; then
-    draw_buddy "$mood"
-    case "$mood" in
-      awake) printf 'Whitney · on watch\n' ;;
-      alert) printf 'Whitney · lock lost\n' ;;
-      *) printf 'Whitney · off duty\n' ;;
-    esac
-  fi
+  show_whitney "$action" "$mood"
   check_updates passive
 }
 
@@ -480,6 +592,7 @@ main() {
     -h|--help) usage ;;
     -V|--version) printf 'stayawake %s\n' "$VERSION" ;;
     on|off|status|buddy) sleep_state "$action" ;;
+    walk) walk_in ;;
     _hold)
       if [[ $STAYAWAKE_OS != Linux ]]; then
         usage >&2
