@@ -25,7 +25,7 @@ for series in "${series_names[@]}"; do
   git archive HEAD | tar -x -C "$dest"
   (
     cd "$dest"
-    version="$(dpkg-parsechangelog -S Version)+ppa${revision}~ubuntu$number"
+    version="$(dpkg-parsechangelog -S Version)+ppa${revision}~$number"
     export DEBEMAIL=${DEBEMAIL:-91496499+gabe-maxxing@users.noreply.github.com}
     export DEBFULLNAME=${DEBFULLNAME:-Gabe Maxxing}
     dch --newversion "$version" --distribution "$series" --force-distribution \

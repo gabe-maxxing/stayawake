@@ -72,3 +72,15 @@ jobs:
           fi
           PREFIX="$prefix" ./install.sh --uninstall
           test ! -e "$prefix/bin/stayawake"
+
+  required-smoke-test:
+    name: smoke-test
+    needs: [shellcheck, smoke-test]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Require both platforms and ShellCheck
+        env:
+          MATRIX_RESULT: ${{ needs.smoke-test.result }}
+          LINT_RESULT: ${{ needs.shellcheck.result }}
+        run: test "$MATRIX_RESULT" = success && test "$LINT_RESULT" = success
