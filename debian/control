@@ -3,7 +3,7 @@ Section: utils
 Priority: optional
 Maintainer: Gabe Maxxing <91496499+gabe-maxxing@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13)
-Standards-Version: 4.7.0
+Standards-Version: 4.6.2
 Rules-Requires-Root: no
 Homepage: https://github.com/gabe-maxxing/stayawake
 Vcs-Git: https://github.com/gabe-maxxing/stayawake.git
