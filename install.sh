@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 
 PREFIX=${PREFIX:-$HOME/.local}
 BINDIR=${BINDIR:-$PREFIX/bin}
-SOUND_DIR=$BINDIR/../share/stayawake
+ASSET_DIR=$BINDIR/../share/stayawake
 UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 UNIT=$UNIT_DIR/stayawake.service
 OS=${STAYAWAKE_OS:-$(uname -s)}
@@ -23,7 +23,8 @@ case "${1-}" in
     if [[ -x $BINDIR/stayawake ]]; then
       STAYAWAKE_NO_UPDATE_CHECK=1 "$BINDIR/stayawake" off >/dev/null || true
     fi
-    rm -f "$BINDIR/stayawake" "$SOUND_DIR/whitney.wav" "$UNIT"
+    ./packaging/assets.sh uninstall "$ASSET_DIR"
+    rm -f "$BINDIR/stayawake" "$UNIT"
     if [[ $OS == Linux ]] && user_systemd; then
       systemctl --user daemon-reload || true
     fi
@@ -36,10 +37,7 @@ esac
 
 install -d "$BINDIR"
 install -m 755 stayawake "$BINDIR/stayawake"
-if [[ -f docs/sounds/whitney.wav ]]; then
-  install -d "$SOUND_DIR"
-  install -m 644 docs/sounds/whitney.wav "$SOUND_DIR/whitney.wav"
-fi
+./packaging/assets.sh install "$ASSET_DIR"
 echo "Installed $BINDIR/stayawake"
 
 if [[ $OS == Linux ]]; then

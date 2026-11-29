@@ -1,15 +1,17 @@
 PREFIX ?= $(HOME)/.local
 BINDIR ?= $(PREFIX)/bin
-SOUNDDIR = $(DESTDIR)$(BINDIR)/../share/stayawake
+ASSETDIR = $(DESTDIR)$(BINDIR)/../share/stayawake
 
-.PHONY: install uninstall
+.PHONY: install uninstall ppa ppa-sources
 
 install:
 	install -d "$(DESTDIR)$(BINDIR)"
 	install -m 755 stayawake "$(DESTDIR)$(BINDIR)/stayawake"
-	@if test -f docs/sounds/whitney.wav; then \
-		install -d "$(SOUNDDIR)" && install -m 644 docs/sounds/whitney.wav "$(SOUNDDIR)/whitney.wav"; \
-	fi
+	./packaging/assets.sh install "$(ASSETDIR)"
 
 uninstall:
-	rm -f "$(DESTDIR)$(BINDIR)/stayawake" "$(SOUNDDIR)/whitney.wav"
+	./packaging/assets.sh uninstall "$(ASSETDIR)"
+	rm -f "$(DESTDIR)$(BINDIR)/stayawake"
+
+ppa ppa-sources:
+	./packaging/ppa.sh $@

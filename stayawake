@@ -2,9 +2,10 @@
 set -euo pipefail
 
 VERSION=1.2.0
-RELEASE_URL=https://github.com/Gabriellvl/stayawake/releases
+RELEASE_URL=https://github.com/gabe-maxxing/stayawake/releases
 STAYAWAKE_OS=${STAYAWAKE_OS:-$(uname -s)}
 UNIT_NAME=stayawake.service
+CLI_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 usage() {
   if [[ $STAYAWAKE_OS == Linux ]]; then
@@ -53,7 +54,28 @@ Set STAYAWAKE_NO_UPDATE_CHECK=1 to disable automatic release checks.
 HELP
 }
 
+asset_path() {
+  local dir
+  for dir in /usr/share/stayawake "$CLI_DIR" "$CLI_DIR/docs" "$CLI_DIR/../share/stayawake"; do
+    if [[ -f $dir/$1 && -r $dir/$1 ]]; then
+      printf '%s\n' "$dir/$1"
+      return 0
+    fi
+  done
+  return 1
+}
+
 buddy_sprite() {
+  local pose=$1 file
+  [[ $pose != alert ]] || pose=awake
+  if file=$(asset_path "sprites/$pose.sprite"); then
+    cat "$file"
+  else
+    embedded_sprite "$pose"
+  fi
+}
+
+embedded_sprite() {
   case "$1" in
     asleep) cat <<'SPRITE'
 
@@ -279,7 +301,7 @@ show_whitney() {
 }
 
 play_bark() {
-  local file player script_dir
+  local file player
   local -a clips players
   clips=()
   file=${STAYAWAKE_BARK:-}
@@ -290,9 +312,7 @@ play_bark() {
     if (( ${#clips[@]} )); then
       file=${clips[RANDOM % ${#clips[@]}]}
     else
-      script_dir=$(dirname "${BASH_SOURCE[0]}")
-      file=$script_dir/docs/sounds/whitney.wav
-      if [[ ! -f $file ]]; then file=$script_dir/../share/stayawake/whitney.wav; fi
+      file=$(asset_path sounds/bark.wav) || file=''
     fi
   fi
   if [[ -f $file && -r $file ]]; then

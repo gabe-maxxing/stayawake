@@ -199,15 +199,15 @@ class WhitneyTests(unittest.TestCase):
         self.player("afplay")
         self.assertTrue(self.cli("bark", STAYAWAKE_OS="Darwin", FAIL_PLAYER="afplay", **env).endswith(BELL))
 
-    def test_bundled_recording_if_supplied(self):
-        clip = ROOT / "docs/sounds/whitney.wav"
-        if clip.is_file():
-            self.assertLess(clip.stat().st_size, 100_000)
-            with wave.open(str(clip), "rb") as wav:
-                self.assertEqual((wav.getnchannels(), wav.getsampwidth(), wav.getcomptype()), (1, 2, "NONE"))
-                self.assertGreater(wav.getnframes(), 0)
-        else:
-            self.assertTrue(self.cli("bark").endswith(BELL))
+    def test_bundled_recording(self):
+        clip = ROOT / "docs/sounds/bark.wav"
+        self.assertLess(clip.stat().st_size, 100_000)
+        with wave.open(str(clip), "rb") as wav:
+            self.assertEqual((wav.getnchannels(), wav.getsampwidth(), wav.getcomptype()), (1, 2, "NONE"))
+            self.assertGreater(wav.getnframes(), 0)
+        self.player("aplay")
+        self.assertNotIn(BELL, self.cli("bark"))
+        self.assertEqual(Path(self.log.read_text().strip().split("|")[1]).read_bytes(), clip.read_bytes())
 
 
 if __name__ == "__main__":
