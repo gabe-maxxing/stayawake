@@ -1,0 +1,61 @@
+.TH STAYAWAKE 1 "November 2026" "stayawake" "User Commands"
+.SH NAME
+stayawake \- keep the computer awake while a job runs
+.SH SYNOPSIS
+.B stayawake
+.RB [ on | off | status | buddy | walk | bark | updates
+.RB [ \-\-open ] | \-\-help | \-\-version ]
+.SH DESCRIPTION
+With no arguments, show whether sleep is inhibited.
+On Linux the command asks logind for a sleep and idle inhibitor and,
+when allowed, a lid-switch inhibitor. When logind is unavailable,
+it can save and change GNOME power settings.
+.SH COMMANDS
+.TP
+.B on
+Acquire the inhibitor. When available, the systemd user service holds it.
+.TP
+.B off
+Release the inhibitor and restore saved GNOME settings. Run this as the
+user who started the watch before removing the package.
+.TP
+.B status
+Show the active backend and report a lost watch.
+.TP
+.B buddy
+Show Whitney on watch or asleep.
+.TP
+.B walk
+Animate Whitney without changing power settings.
+.TP
+.B bark
+Show Whitney's alert pose and play a bark, falling back to the terminal bell.
+.TP
+.BR updates " [" \-\-open "]"
+Check for a release or open the release page.
+.SH ENVIRONMENT
+.TP
+.B STAYAWAKE_SOUND
+Set to 1 to request a bark after successful on and off commands.
+.TP
+.B STAYAWAKE_BARK
+Path to a custom WAV. Otherwise a random user WAV or the packaged bark plays.
+.TP
+.B NO_COLOR
+Use a still, plain-text sprite.
+.TP
+.B STAYAWAKE_NO_UPDATE_CHECK
+Set to 1 to disable passive release checks.
+.SH FILES
+.TP
+.I ~/.config/stayawake/barks/*.wav
+Personal bark collection.
+.TP
+.I /usr/share/stayawake/
+Packaged sprites and sounds.
+.TP
+.I /usr/lib/systemd/user/stayawake.service
+Optional user service, enabled by the on command.
+.SH SEE ALSO
+.BR systemd-inhibit (1),
+.BR systemctl (1)

@@ -1,0 +1,6 @@
+stayawake (1.2.0) noble; urgency=medium
+
+  * Package the sleep inhibitor, Whitney's walk and bark, and the user unit.
+  * Include a manual page, Bash completion and the CC0 sound credit.
+
+ -- Gabe Maxxing <91496499+gabe-maxxing@users.noreply.github.com>  Sun, 29 Nov 2026 02:30:00 +0100

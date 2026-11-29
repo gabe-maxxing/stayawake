@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+# The upstream Makefile is install-only.
+override_dh_auto_build:
+
+override_dh_auto_install:
+	$(MAKE) install PREFIX=/usr DESTDIR="$(CURDIR)/debian/stayawake"
+	install -d debian/stayawake/usr/lib/systemd/user
+	sed 's|"@STAYAWAKE@"|/usr/bin/stayawake|' packaging/systemd/stayawake.service \
+		> debian/stayawake/usr/lib/systemd/user/stayawake.service
+
+# Users explicitly enable and stop their own watch with the CLI.
+override_dh_installsystemduser:

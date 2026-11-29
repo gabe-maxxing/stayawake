@@ -1,0 +1,21 @@
+Source: stayawake
+Section: utils
+Priority: optional
+Maintainer: Gabe Maxxing <91496499+gabe-maxxing@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/gabe-maxxing/stayawake
+Vcs-Git: https://github.com/gabe-maxxing/stayawake.git
+Vcs-Browser: https://github.com/gabe-maxxing/stayawake
+
+Package: stayawake
+Architecture: all
+Depends: ${misc:Depends}, bash (>= 3.2), systemd
+Recommends: pipewire-bin | pulseaudio-utils | alsa-utils
+Suggests: libglib2.0-bin
+Description: hold a sleep inhibitor while long-running jobs finish
+ Switch system sleep inhibition on or off and inspect the current state
+ from a terminal. On Linux, stayawake uses logind with an optional systemd
+ user service or GNOME power settings. Whitney, an animated terminal dog,
+ displays the state and can bark on request.
