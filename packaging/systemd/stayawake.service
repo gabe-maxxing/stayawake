@@ -1,0 +1,13 @@
+[Unit]
+Description=stayawake: Whitney keeps this computer awake
+Documentation=https://github.com/Gabriellvl/stayawake
+
+[Service]
+Type=simple
+ExecStart="@STAYAWAKE@" _hold
+# Whitney's watchdog: if the inhibitor lock ever drops, take it again.
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

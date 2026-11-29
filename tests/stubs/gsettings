@@ -1,0 +1,13 @@
+#!/bin/bash
+# Test double for gsettings backed by one file per key.
+[[ ${STUB_GNOME-} == 1 ]] || { echo "No such schema" >&2; exit 1; }
+store=$STUB_DIR/gsettings; mkdir -p "$store"
+case "$1" in
+  list-keys) exit 0 ;;
+  get) cat "$store/$2.$3" 2>/dev/null || echo "'suspend'" ;;
+  set)
+    value=$4
+    [[ $value == \'* || $value == uint32* ]] || { [[ $value =~ ^[0-9]+$ ]] && value="uint32 $value" || value="'$value'"; }
+    printf '%s\n' "$value" > "$store/$2.$3"
+    ;;
+esac

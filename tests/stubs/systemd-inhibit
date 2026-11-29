@@ -1,0 +1,10 @@
+#!/bin/bash
+# Test double for systemd-inhibit: logs its arguments, then runs the command.
+printf '%s\n' "$*" >> "$STUB_LOG"
+case "${STUB_INHIBIT_FAIL-}" in
+  all) echo "Failed to connect to bus" >&2; exit 1 ;;
+  lid) [[ $* == *handle-lid-switch* ]] && { echo "Access denied" >&2; exit 1; } ;;
+esac
+while [[ ${1-} == --* ]]; do shift; done
+# Like the real tool, stay alive as the parent while the command runs.
+"$@"

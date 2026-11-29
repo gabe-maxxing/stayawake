@@ -3,8 +3,14 @@ set -euo pipefail
 
 VERSION=1.2.0
 RELEASE_URL=https://github.com/Gabriellvl/stayawake/releases
+STAYAWAKE_OS=${STAYAWAKE_OS:-$(uname -s)}
+UNIT_NAME=stayawake.service
 
 usage() {
+  if [[ $STAYAWAKE_OS == Linux ]]; then
+    usage_linux
+    return
+  fi
   cat <<'HELP'
 Usage: stayawake [on|off|status|buddy|updates [--open]|--help|--version]
 
@@ -18,6 +24,25 @@ Usage: stayawake [on|off|status|buddy|updates [--open]|--help|--version]
   --version       Show the installed version
 
 Changing the setting requires an administrator password if sudo prompts.
+Set STAYAWAKE_NO_UPDATE_CHECK=1 to disable automatic release checks.
+HELP
+}
+
+usage_linux() {
+  cat <<'HELP'
+Usage: stayawake [on|off|status|buddy|updates [--open]|--help|--version]
+
+  on              Keep this computer awake (sleep, idle and lid switch)
+  off             Allow this computer to sleep again
+  status          Show the current setting (default)
+  buddy           See Whitney the Dogo Argentino on watch or asleep
+  updates         Check GitHub for a newer release
+  updates --open  Open the GitHub release page
+  --help          Show this help
+  --version       Show the installed version
+
+On Linux stayawake holds a systemd-inhibit lock (no sudo needed). Without
+systemd-logind it falls back to GNOME power settings via gsettings.
 Set STAYAWAKE_NO_UPDATE_CHECK=1 to disable automatic release checks.
 HELP
 }
@@ -146,7 +171,9 @@ latest_release() {
 }
 
 release_cache_path() {
-  printf '%s/stayawake/latest-release\n' "${XDG_CACHE_HOME:-$HOME/Library/Caches}"
+  local default=$HOME/Library/Caches
+  [[ $STAYAWAKE_OS == Darwin ]] || default=$HOME/.cache
+  printf '%s/stayawake/latest-release\n' "${XDG_CACHE_HOME:-$default}"
 }
 
 write_release_cache() {
@@ -187,7 +214,11 @@ check_updates() {
     announced=$latest
     draw_buddy alert
     printf 'Whitney spotted stayawake v%s! You have v%s.\n' "$latest" "$VERSION"
-    printf 'Homebrew: brew upgrade Gabriellvl/tap/stayawake\n'
+    if [[ $STAYAWAKE_OS == Linux ]]; then
+      printf 'Upgrade: download the release and run ./install.sh again\n'
+    else
+      printf 'Homebrew: brew upgrade Gabriellvl/tap/stayawake\n'
+    fi
     printf 'Release: %s/tag/v%s\n' "$RELEASE_URL" "$latest"
   elif [[ $mode == explicit ]]; then
     printf 'Whitney checked. You’re up to date (v%s installed; v%s latest).\n' "$VERSION" "$latest"
@@ -229,14 +260,215 @@ show_sleep_state() {
   check_updates passive
 }
 
+# ---------------------------------------------------------------- Linux ---
+# Whitney on Linux: a systemd-inhibit block lock on sleep, idle and the lid
+# switch, held by the stayawake user unit when it is installed or by a
+# detached process otherwise. Without logind she falls back to GNOME power
+# settings and restores the previous values on `stayawake off`.
+
+INHIBIT_WHAT=sleep:idle:handle-lid-switch
+GNOME_POWER=org.gnome.settings-daemon.plugins.power
+GNOME_SESSION=org.gnome.desktop.session
+
+state_dir() {
+  printf '%s/stayawake\n' "${XDG_STATE_HOME:-$HOME/.local/state}"
+}
+
+# Runs in the foreground until stopped; used by the unit and by `on`.
+linux_hold() {
+  local why='Whitney is on watch (stayawake on)'
+  systemd-inhibit --what="$INHIBIT_WHAT" --who=stayawake --why="$why" \
+    --mode=block sleep infinity && return
+  # Some polkit setups refuse the lid-switch lock outside a login session.
+  exec systemd-inhibit --what=sleep:idle --who=stayawake --why="$why" \
+    --mode=block sleep infinity
+}
+
+unit_available() {
+  command -v systemctl >/dev/null 2>&1 &&
+    systemctl --user show-environment >/dev/null 2>&1 &&
+    systemctl --user list-unit-files "$UNIT_NAME" 2>/dev/null | grep -q "^$UNIT_NAME"
+}
+
+unit_active() {
+  command -v systemctl >/dev/null 2>&1 &&
+    systemctl --user is-active --quiet "$UNIT_NAME" 2>/dev/null
+}
+
+holder_pid() {
+  local file pid
+  file="$(state_dir)/inhibit.pid"
+  [[ -f $file ]] || return 1
+  read -r pid < "$file" || return 1
+  [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null || return 1
+  # Never signal a recycled PID that is not ours.
+  if [[ -r /proc/$pid/cmdline ]]; then
+    tr '\0' ' ' < "/proc/$pid/cmdline" | grep -q stayawake || return 1
+  fi
+  printf '%s\n' "$pid"
+}
+
+gnome_available() {
+  command -v gsettings >/dev/null 2>&1 &&
+    gsettings list-keys "$GNOME_POWER" >/dev/null 2>&1
+}
+
+gnome_active() {
+  [[ -f "$(state_dir)/gnome-restore" ]] && gnome_available &&
+    [[ $(gsettings get "$GNOME_POWER" sleep-inactive-ac-type) == "'nothing'" ]]
+}
+
+gnome_on() {
+  local file key
+  file="$(state_dir)/gnome-restore"
+  if [[ ! -f $file ]]; then
+    {
+      for key in sleep-inactive-ac-type sleep-inactive-battery-type; do
+        printf '%s %s %s\n' "$GNOME_POWER" "$key" "$(gsettings get "$GNOME_POWER" "$key")"
+      done
+      if gsettings list-keys "$GNOME_SESSION" >/dev/null 2>&1; then
+        printf '%s idle-delay %s\n' "$GNOME_SESSION" "$(gsettings get "$GNOME_SESSION" idle-delay)"
+      fi
+    } > "$file.tmp" && mv -f "$file.tmp" "$file"
+  fi
+  gsettings set "$GNOME_POWER" sleep-inactive-ac-type nothing 2>/dev/null
+  gsettings set "$GNOME_POWER" sleep-inactive-battery-type nothing 2>/dev/null
+  if gsettings list-keys "$GNOME_SESSION" >/dev/null 2>&1; then
+    gsettings set "$GNOME_SESSION" idle-delay 0 2>/dev/null
+  fi
+  # gsettings exits 0 even when dconf cannot commit, so read it back.
+  if ! gnome_active; then
+    rm -f "$file"
+    return 1
+  fi
+}
+
+gnome_off() {
+  local file schema key value
+  file="$(state_dir)/gnome-restore"
+  [[ -f $file ]] || return 0
+  if gnome_available; then
+    while read -r schema key value; do
+      [[ -n $key ]] && gsettings set "$schema" "$key" "$value" 2>/dev/null
+    done < "$file"
+  fi
+  rm -f "$file"
+}
+
+spawn_holder() {
+  local pid file tries self
+  file="$(state_dir)/inhibit.pid"
+  self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+  # setsid gives the holder its own process group, so `off` stops it all.
+  setsid "$self" _hold < /dev/null > /dev/null 2>&1 &
+  pid=$!
+  printf '%s\n' "$pid" > "$file"
+  # A missing logind fails within a moment; give it a chance to.
+  for ((tries = 0; tries < 6; tries++)); do
+    sleep 0.25
+    kill -0 "$pid" 2>/dev/null || { rm -f "$file"; return 1; }
+  done
+}
+
+linux_backend() {
+  if unit_active; then
+    echo unit
+  elif holder_pid >/dev/null; then
+    echo inhibit
+  elif gnome_active; then
+    echo gnome
+  else
+    echo none
+  fi
+}
+
+linux_on() {
+  [[ $(linux_backend) != none ]] && return 0
+  if unit_available && systemctl --user enable --now "$UNIT_NAME" >/dev/null 2>&1; then
+    sleep 0.5
+    unit_active && return 0
+    systemctl --user disable --now "$UNIT_NAME" >/dev/null 2>&1 || true
+  fi
+  if command -v systemd-inhibit >/dev/null 2>&1 && spawn_holder; then
+    return 0
+  fi
+  gnome_available && gnome_on
+}
+
+linux_off() {
+  local pid
+  if unit_active || { unit_available && systemctl --user is-enabled --quiet "$UNIT_NAME" 2>/dev/null; }; then
+    systemctl --user disable --now "$UNIT_NAME" >/dev/null 2>&1 || true
+  fi
+  if pid=$(holder_pid); then
+    kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true
+  fi
+  rm -f "$(state_dir)/inhibit.pid"
+  gnome_off
+}
+
+linux_sleep_state() {
+  local action=$1 backend mood wanted
+  wanted="$(state_dir)/wanted"
+  mkdir -p "$(state_dir)"
+  case "$action" in
+    on)
+      if ! linux_on || [[ $(linux_backend) == none ]]; then
+        echo "Whitney couldn’t take a sleep lock: systemd-inhibit (logind) and GNOME gsettings are both unavailable." >&2
+        return 1
+      fi
+      : > "$wanted"
+      ;;
+    off)
+      linux_off
+      rm -f "$wanted"
+      ;;
+  esac
+
+  backend=$(linux_backend)
+  case "$backend" in
+    unit)    echo "ON — this computer stays awake (systemd-inhibit via $UNIT_NAME)."; mood=awake ;;
+    inhibit) echo "ON — this computer stays awake (systemd-inhibit)."; mood=awake ;;
+    gnome)   echo "ON — this computer stays awake (GNOME power settings)."; mood=awake ;;
+    *)       echo "OFF — this computer can sleep."; mood=asleep ;;
+  esac
+  # Watchdog: `on` was asked for, but the lock is gone.
+  if [[ $mood == asleep && -f $wanted ]]; then
+    echo "Whitney noticed the sleep lock was lost. Run 'stayawake on' to re-arm." >&2
+    mood=alert
+  fi
+
+  if [[ $action == buddy || -t 1 && ${TERM:-dumb} != dumb ]]; then
+    draw_buddy "$mood"
+    case "$mood" in
+      awake) printf 'Whitney · on watch\n' ;;
+      alert) printf 'Whitney · lock lost\n' ;;
+      *) printf 'Whitney · off duty\n' ;;
+    esac
+  fi
+  check_updates passive
+}
+
+sleep_state() {
+  if [[ $STAYAWAKE_OS == Linux ]]; then
+    linux_sleep_state "$1"
+  else
+    show_sleep_state "$1"
+  fi
+}
+
 main() {
   local action=${1-status}
   if [[ $action == updates && $# == 2 && $2 == --open ]]; then
-    /usr/bin/open "$RELEASE_URL/latest"
+    if [[ $STAYAWAKE_OS == Linux ]]; then
+      xdg-open "$RELEASE_URL/latest"
+    else
+      /usr/bin/open "$RELEASE_URL/latest"
+    fi
     return
   fi
   if [[ $action == buddy && $# == 2 && $2 == whitney ]]; then
-    show_sleep_state buddy
+    sleep_state buddy
     return
   fi
   if [[ $# -gt 1 ]]; then
@@ -247,7 +479,14 @@ main() {
   case "$action" in
     -h|--help) usage ;;
     -V|--version) printf 'stayawake %s\n' "$VERSION" ;;
-    on|off|status|buddy) show_sleep_state "$action" ;;
+    on|off|status|buddy) sleep_state "$action" ;;
+    _hold)
+      if [[ $STAYAWAKE_OS != Linux ]]; then
+        usage >&2
+        return 2
+      fi
+      linux_hold
+      ;;
     updates) check_updates explicit ;;
     *) usage >&2; return 2 ;;
   esac

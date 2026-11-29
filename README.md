@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="#install-with-homebrew">Install</a> ·
+  <a href="#ubuntu-and-other-linux">Ubuntu</a> ·
   <a href="#whitney-your-terminal-watchdog">Meet Whitney</a> ·
   <a href="#whitneys-bed">Wake Whitney</a>
 </p>
@@ -20,7 +21,7 @@ restore normal sleep. `stayawake status` tells you which mode you’re in.
 
 ![Animated terminal preview of Whitney on watch, asleep, and showing an example release alert.](docs/whitney-terminal.gif)
 
-[![macOS checks](https://github.com/Gabriellvl/stayawake/actions/workflows/macos.yml/badge.svg)](https://github.com/Gabriellvl/stayawake/actions/workflows/macos.yml)
+[![CI](https://github.com/Gabriellvl/stayawake/actions/workflows/ci.yml/badge.svg)](https://github.com/Gabriellvl/stayawake/actions/workflows/ci.yml)
 
 | Command | What it does |
 | --- | --- |
@@ -45,6 +46,38 @@ Use `brew upgrade Gabriellvl/tap/stayawake` to update. Use
 `stayawake --help` lists all commands and `stayawake --version` shows
 the installed version. If your installed release predates the terminal buddy,
 use [the Git checkout](#run-from-the-repo) to try the latest code.
+
+## Ubuntu and other Linux
+
+stayawake runs on Ubuntu 24.04 and other systemd-based distributions with
+the same commands: `stayawake on`, `stayawake off` and `stayawake status`.
+No `sudo` is needed.
+
+```bash
+git clone https://github.com/Gabriellvl/stayawake.git
+cd stayawake
+./install.sh          # installs ~/.local/bin/stayawake and the user unit
+stayawake on
+```
+
+- **systemd-inhibit first.** `stayawake on` takes a `systemd-inhibit` block
+  lock on sleep, idle and the lid switch. If polkit refuses the lid-switch
+  lock (some setups do outside a login session), Whitney keeps sleep and idle.
+- **User unit.** `install.sh` adds `~/.config/systemd/user/stayawake.service`.
+  `stayawake on` runs `systemctl --user enable --now stayawake.service`, so the
+  lock comes back after you log in again, just as the macOS setting persists.
+  `stayawake off` disables it. Without a systemd user session, stayawake holds
+  the lock in a detached background process instead.
+- **GNOME fallback.** Without logind, stayawake sets the GNOME power settings
+  (`sleep-inactive-ac-type`, `sleep-inactive-battery-type`, `idle-delay`) with
+  `gsettings` and restores your previous values on `stayawake off`.
+- **Whitney's watchdog.** The unit restarts the lock if it ever drops. If the
+  lock is lost anyway, `stayawake status` says so and Whitney shows up alert.
+  Run `stayawake on` to re-arm.
+
+Check the lock with `systemd-inhibit --list`. Remove everything with
+`./install.sh --uninstall`, which runs `stayawake off` first. State lives in
+`~/.local/state/stayawake` and the release check cache in `~/.cache/stayawake`.
 
 ## Whitney, your terminal watchdog
 
@@ -136,8 +169,10 @@ Run `stayawake off` if you want normal sleep restored, then run
 
 ## Platform support
 
-The current release supports macOS and uses its built-in `pmset`.
-Linux, Windows, BSD, and other systems still need their own sleep backends.
+macOS uses its built-in `pmset`. Linux uses `systemd-inhibit`, with a GNOME
+`gsettings` fallback (see [Ubuntu and other Linux](#ubuntu-and-other-linux)).
+CI tests both on `macos-latest` and `ubuntu-latest`. Windows, BSD, and other
+systems still need their own sleep backends.
 
 ## License
 
